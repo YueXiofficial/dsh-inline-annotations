@@ -1,0 +1,85 @@
+name: ci
+
+# Two jobs, because they answer two different questions.
+#
+# `unit` proves the plugin's own logic on every OS — and installs the harness first, because
+# the unit tests resolve zod/Schemastery/Schema *through the harness installation* by design
+# (`lib/resolve-package.mjs` anchors on argv, PATH and the profile). A tests-only checkout
+# cannot run them, and pretending otherwise would produce a red build that says nothing.
+#
+# `boot` proves the Host half still ACTIVATES on the harness versions people actually have,
+# which is the failure mode that killed this plugin twice in one release: an entry left
+# `pending` on a renamed service, and a Host half that opens its domain but never finishes.
+#
+# What neither job covers, stated so nobody assumes otherwise: the browser half's interaction
+# (selection → underline → popup). That needs a real browser and a session with prose to
+# select; `tests/client-bundle.test.mjs` covers the client *contracts* with version-shaped
+# stubs instead, which is what caught the 0.2 session-store and Markdown-prop regressions.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: unit (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # The harness must be present before `npm test`: the loader resolves its packages from
+      # the running installation, not from this package's dependencies (it has none).
+      - name: Install the harness
+        run: npm install --global @deepseek-ai/dsh@0.2.1-rc.5
+      - name: Unit tests
+        run: npm test
+      # The artefact gate packs a real tarball, extracts it and loads the plugin from there —
+      # so it catches a `files` list that omits something the runtime needs.
+      - name: Packed artefact
+        run: npm run verify:package
+
+  boot:
+    name: boot (dsh ${{ matrix.dsh }}${{ matrix.experimental && ' — experimental' || '' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The version this was developed and accepted against.
+          - dsh: 0.2.1-rc.5
+          # The newest published version at the time of writing: proves the plugin survives
+          # the next upgrade before a user finds out.
+          - dsh: 0.2.2-rc.1
+          # 0.1.0-rc.6 is NOT in the matrix, and that is measured rather than assumed. On a
+          # clean profile with no plugin installed at all, that version's `dsh web` exits with
+          #   Error: dsh: user patch-layer watching requires the Cordis HMR service
+          # so the boot can never pass there. The plugin itself is fine on it: the smoke
+          # recorded `stage: ready`, the storage domain open and all nine endpoints registered
+          # before the harness took itself down. Testing it in CI would cost ~14 minutes to
+          # reproduce a failure that is not ours. See docs/DESIGN-NOTES.md §11.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # `dsh plugin` forwards to pnpm and DSH does not bundle it.
+      - name: Install pnpm
+        run: npm install --global pnpm
+      - name: Install the harness
+        run: npm install --global @deepseek-ai/dsh@${{ matrix.dsh }}
+      - name: Boot smoke
+        continue-on-error: ${{ matrix.experimental == true }}
+        run: node scripts/verify-boot.mjs --timeout 120

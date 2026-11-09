@@ -1,0 +1,18 @@
+# Local scratch and machine-specific state. None of this belongs in a public repository:
+# the probe directory holds screenshots and logs, and the smoke marker records the
+# process id and absolute paths of whoever last ran the plugin.
+.probe/
+.smoke/
+*.log
+
+# The development log. It quotes real conversations and real annotation text, so it stays
+# on the machine that produced it; the public history lives in README.md and the design
+# notes. Remove this line if the project ever decides to publish an anonymised version.
+ACCEPTANCE.md
+
+# Dependencies
+node_modules/
+
+# OS noise
+Thumbs.db
+.DS_Store

@@ -1,0 +1,12 @@
+# dsh-inline-annotations bundle layer.
+#
+# Applied automatically once this package is listed in the profile's
+# `dsh.profile.bundles` (package.json declares `dsh.bundle.patch`). Purely
+# additive: it inserts one Host plugin entry and touches no other row.
+#
+# `name` must equal the package name — the client-modules scan matches enabled
+# loader entries by `entry.options.name` to find the package's `dsh.client`
+# declaration and its `exports["./client"]` bundle.
+- insert:
+    - id: inline-annotations
+      name: dsh-inline-annotations

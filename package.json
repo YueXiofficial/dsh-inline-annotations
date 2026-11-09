@@ -1,0 +1,58 @@
+{
+  "name": "dsh-inline-annotations",
+  "version": "0.1.0",
+  "description": "Anchored inline annotations for DeepSeek Harness conversations: select assistant prose, keep a red underline, and open an anchored side thread that never touches the main conversation context.",
+  "license": "MIT",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "annotation",
+    "annotations",
+    "inline-comments",
+    "review"
+  ],
+  "type": "module",
+  "main": "entry.js",
+  "exports": {
+    ".": "./entry.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "entry.js",
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "PRODUCT.md",
+    "RECOVERY.md",
+    "docs",
+    "disable-plugin.yml",
+    "LICENSE",
+    "scripts/profile-plugin.mjs"
+  ],
+  "scripts": {
+    "test": "node tests/anchor-core.test.mjs && node tests/domain-spec.test.mjs && node tests/rpc-methods.test.mjs && node tests/local-rpc.test.mjs && node tests/prompt.test.mjs && node tests/llm-call.test.mjs && node tests/generation.test.mjs && node tests/host-entry.test.mjs && node tests/popup-model.test.mjs && node tests/client-core.test.mjs && node tests/client-bundle.test.mjs",
+    "verify": "node scripts/verify-install.mjs && node scripts/verify-compose.mjs && node scripts/verify-package.mjs",
+    "verify:package": "node scripts/verify-package.mjs",
+    "verify:boot": "node scripts/verify-boot.mjs",
+    "verify:compat": "node scripts/verify-compat.mjs",
+    "runtime": "node scripts/verify-runtime.mjs",
+    "probe:boot": "node scripts/probe-boot-graph.mjs",
+    "probe:llm": "node scripts/probe-llm-call.mjs",
+    "probe:fidelity": "node scripts/probe-prompt-fidelity.mjs"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-primitives"
+      ],
+      "immediately": true
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

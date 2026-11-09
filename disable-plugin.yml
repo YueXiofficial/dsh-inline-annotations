@@ -1,0 +1,17 @@
+# Emergency disable for dsh-inline-annotations.
+#
+# Use it when `dsh` will not start because of this plugin:
+#
+#   dsh web --patch "<path-to-plugin>\disable-plugin.yml"
+#
+# Verified against the running harness: with a plugin that fails to import, boot
+# exits 1 with "plugin tree failed to load"; with this patch targeting the same row,
+# the tree settles and no failure appears. It disables ONE row, leaves the package
+# installed, leaves every other plugin alone, and touches no stored data. Remove the
+# `--patch` argument to bring annotations back.
+#
+# The id is the loader row id, not the package name: `- id: inline-annotations` is
+# the row this plugin's cordis.patch.yml inserts, and `name: dsh-inline-annotations`
+# is the package it resolves to. A patch targets rows by id.
+- id: inline-annotations
+  disabled: true
