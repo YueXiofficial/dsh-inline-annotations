@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "Anchored inline annotations for DeepSeek Harness conversations: select assistant prose, keep a red underline, and open an anchored side thread that never touches the main conversation context.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YueXiofficial/dsh-inline-annotations.git"
+  },
+  "bugs": {
+    "url": "https://github.com/YueXiofficial/dsh-inline-annotations/issues"
+  },
+  "homepage": "https://github.com/YueXiofficial/dsh-inline-annotations#readme",
   "keywords": [
     "deepseek-harness",
     "dsh",
