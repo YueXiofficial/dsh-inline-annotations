@@ -1102,7 +1102,7 @@ test('without the shell atoms the popup still renders the answer as plain text',
   // The fallback is reported in Settings now, not in a panel over the page.
   const settings = renderSettings(client.registered)
   assert.match(settings, /回落为纯文本/, 'Settings reports the fallback rather than hiding it')
-  assert.match(settings, /MarkdownText missing/)
+  assert.doesNotMatch(settings, /MessageText/, 'and does not report a designed fallback as a defect')
 })
 
 test('Settings reports where the Host keeps the data', async () => {
@@ -1122,9 +1122,10 @@ test('Settings reports which renderer is live', async () => {
   await settle()
 
   const settings = renderSettings(client.registered)
-  assert.match(settings, /Markdown 渲染/)
-  assert.match(settings, /MarkdownText ok/)
-  assert.match(settings, /MessageText ok/)
+  assert.match(settings, /Markdown 渲染/, 'the live path is named')
+  // `MessageText` renders questions, which stay literal by design, so its absence is not a defect
+  // and must not be reported as one — that line made a healthy plugin look broken in Settings.
+  assert.doesNotMatch(settings, /MessageText/)
 })
 
 test('the answer renderer gets the labels DSH 0.2 asks for, and the 0.1 prop', async () => {
