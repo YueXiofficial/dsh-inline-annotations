@@ -546,6 +546,18 @@ test('an empty index teaches the gesture instead of showing nothing', async () =
   assert.match(markup, /选中回答中的一句话/, 'the empty state says how to create the first annotation')
 })
 
+test('an index row whose text is not on the page says so and explains itself', async () => {
+  // In this harness there is no DOM, so nothing is located — which is exactly the state a reader
+  // sees for an annotation whose message is not currently rendered. The row must not look broken:
+  // it names the condition and carries the explanation in its tooltip.
+  const { client, props } = await engine({ annotations: [storedAnnotation()] })
+  props.onToggleIndex()
+  const markup = renderOverlay(client.registered)
+
+  assert.match(markup, /页面里没找到这段文字/, 'the row names the condition rather than saying nothing')
+  assert.match(markup, /滚回那条消息/, 'and the tooltip says what to do about it')
+})
+
 test('revealing an annotation opens its thread, and an unknown id does nothing', async () => {
   const { props, store } = await engine({ annotations: [storedAnnotation()] })
 
