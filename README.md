@@ -2,7 +2,7 @@
 
 Anchored inline annotations for DeepSeek Harness web conversations.
 
-> ## ⚠️ Supported harness: DSH **0.2.x**
+> ## ⚠️ Supported: DSH **0.2.x** on **Windows 11**
 >
 > **DSH 0.1.x is not supported — do not install this there.** Verified on `0.1.0-rc.6`: that
 > generation's `dsh web` exits with `user patch-layer watching requires the Cordis HMR service`
@@ -10,6 +10,9 @@ Anchored inline annotations for DeepSeek Harness web conversations.
 > Node (24) setup. The failure is the harness's, not this plugin's — this plugin actually
 > activates there (`stage: ready`, storage domain open, all nine endpoints) and is then taken
 > down with the rest of the process.
+>
+> **Platform: Windows 11 only, so far.** That is where every verified run happened; Linux and
+> macOS are untested rather than unsupported. See [Compatibility](#compatibility).
 >
 > Tested and working: **`0.2.1-rc.5`** (developed against) and **`0.2.2-rc.1`** (boot smoke
 > passes). On anything newer, run `npm run runtime` and look at the annotations section in Settings before
@@ -304,6 +307,12 @@ needs a real browser and a conversation with prose to select, so CI covers the c
 check that caught both DSH 0.2 regressions (moved session store, renamed renderer prop).
 
 ## Compatibility
+
+**Platform: Windows only, for now.** Every verified run happened on **Windows 11**, and that is the
+only claim this file makes. The Host half is plain Node ESM and the installer has a POSIX branch,
+but neither has ever been executed on Linux or macOS — so "it should work" is exactly the kind of
+statement this project tries not to make. On another platform the honest result is either a
+working install or a bug report; nothing in between has been observed.
 
 | Harness | Status |
 |---|---|

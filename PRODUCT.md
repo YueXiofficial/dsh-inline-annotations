@@ -131,6 +131,9 @@ $env:DSH_HOME\storages\inline_annotations.json
 
 ## 技术要求
 
+- **平台：目前仅 Windows 11 实测**。Host 半是普通 Node ESM、安装脚本里也有 POSIX 分支，但
+  **Linux / macOS 一行都没跑过**——所以这里写"未测试"，不写"应该能用"。别的系统上要么装上就能
+  用，要么就是一份 bug 报告，中间状态没有被观察到。
 - **DSH 0.2.x**（实测 `0.2.1-rc.5` 与 `0.2.2-rc.1`；**0.1.x 不支持**，原因见开头）。依赖的
   harness 缝隙包括：`storageDomain`、`webServer`、`sessions`、`llm`、`ctx.storageDomain.open`
   以及客户端静态注册表里的 `@deepseek-ai/dsh-client-ui-primitives`。

@@ -209,6 +209,9 @@ repeated in the README.
   the context is compacted, so nothing can be drawn. The index therefore separates “located” from
   「页面无此段」 and offers delete there — the popup used to be the only route to delete, and for
   exactly those rows the popup was not reachable either.
+- **Windows 11 only, so far.** That is the only platform any of this has run on. The Host half is
+  plain Node ESM and the installer branches for POSIX, but an unexecuted branch is a guess, not a
+  feature — so the README says “untested”, not “supported”.
 - **The Settings section is Chinese**, deliberately; it is a debug surface.
 - **No "start over"** for a thread, and no unread indicator — the latter was dropped on evidence:
   every committed round is marked seen as it lands, so an "unread" flag could never light up.
