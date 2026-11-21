@@ -398,8 +398,8 @@ test('apply sends a well-formed JSON request for the current session', async () 
   assert.equal(list.init.headers['content-type'], 'application/json', 'the Host refuses writes without it')
   assert.deepEqual(list.payload, { sessionId: 'session-1' })
 
+  assert.match(renderSidebar(client.registered), /批注 1/, 'the sidebar entry reflects what the Host reported')
   const markup = renderToStaticMarkup(React.createElement(client.registered['shell.overlay'].component))
-  assert.match(markup, /批注 1/, 'the badge must reflect what the Host reported')
   // With no DOM there is no captured selection, so no side-thread button — and
   // its absence is the correct behaviour rather than a rendering gap.
   assert.doesNotMatch(markup, /就此追问/)
@@ -501,9 +501,11 @@ test('a transport failure is reported instead of thrown at apply time', async ()
   await settle()
   assert.ok(attempts > 0, 'the bundle must have tried to reach the Host')
 
-  // The overlay still mounts, reporting zero rather than failing to render.
+  // The overlay still mounts when the Host cannot be reached. Counts live in the sidebar now, so
+  // "reports zero" means the entry renders its idle label instead of a fabricated 0.
   const markup = renderToStaticMarkup(React.createElement(client.registered['shell.overlay'].component))
-  assert.match(markup, /批注 0/)
+  assert.doesNotMatch(markup, /批注/)
+  assert.match(renderSidebar(client.registered), />批注</)
 })
 
 test('with no annotations the overlay still mounts and reports zero', async () => {
@@ -514,7 +516,58 @@ test('with no annotations the overlay still mounts and reports zero', async () =
   await settle()
 
   const markup = renderToStaticMarkup(React.createElement(client.registered['shell.overlay'].component))
-  assert.match(markup, /批注 0/)
+  // The floating badge is gone: it sat on the harness's own settings button, and a second
+  // counter for one number was redundant anyway.
+  assert.doesNotMatch(markup, /批注/, 'nothing floats over the harness controls any more')
+  // The sidebar still reports presence — without a fake zero, which read like a broken counter.
+  const sidebar = renderSidebar(client.registered)
+  assert.match(sidebar, />批注</)
+  assert.doesNotMatch(sidebar, /批注 0/)
+})
+
+test('the sidebar entry opens an index of this session’s annotations', async () => {
+  // The entry used to open a diagnostics card — a surface that answered a question only its
+  // author had. What a reader wants behind it is their own annotations, with a way back.
+  const { client, props } = await engine({ annotations: [storedAnnotation()] })
+  props.onToggleIndex()
+  const markup = renderOverlay(client.registered)
+
+  assert.match(markup, /本会话 1 条批注/, 'the panel says how many')
+  assert.match(markup, /示例锚点/, 'and lists the quote it is anchored to')
+  assert.match(markup, /1 轮/, 'with the round count')
+})
+
+test('an empty index teaches the gesture instead of showing nothing', async () => {
+  // Nothing visible happens until the reader selects text, so the empty state is the only
+  // onboarding this plugin gets.
+  const { client, props } = await engine({ annotations: [] })
+  props.onToggleIndex()
+  const markup = renderOverlay(client.registered)
+  assert.match(markup, /选中回答中的一句话/, 'the empty state says how to create the first annotation')
+})
+
+test('revealing an annotation opens its thread, and an unknown id does nothing', async () => {
+  const { props, store } = await engine({ annotations: [storedAnnotation()] })
+
+  // No DOM in this harness, so the element cannot be found — the thread must still open, because
+  // the popup's header carries the quote and that is the honest way to identify a lost anchor.
+  props.onReveal('a1')
+  const windows = store.get().windows
+  assert.equal(windows.length, 1, 'the thread opens even when the anchor cannot be located')
+  assert.equal(windows[0].annotationId, 'a1')
+
+  const before = store.get().windows.length
+  props.onReveal('not-an-annotation')
+  assert.equal(store.get().windows.length, before, 'an unknown id is ignored rather than throwing')
+})
+
+test('the Settings section is registered with a label', () => {
+  // A section with no label would appear in Settings as a blank row.
+  const client = createClient()
+  loadBundle({ fetch: client.fetchStub }).exports.apply(client.ctx)
+  const options = client.registered['settings.section'].options
+  assert.equal(options.id, 'dsh-inline-annotations')
+  assert.equal(options.label(), '批注')
 })
 
 test('the sidebar entry renders', () => {
@@ -522,8 +575,9 @@ test('the sidebar entry renders', () => {
   const bundle = loadBundle({ fetch: client.fetchStub })
   bundle.exports.apply(client.ctx)
 
-  const markup = renderToStaticMarkup(React.createElement(client.registered['sidebar.footer.action'].component))
-  assert.match(markup, /批注 ✓/)
+  const markup = renderSidebar(client.registered)
+  assert.match(markup, />批注</, 'the entry names the feature, not the loaded state')
+  assert.match(markup, /打开批注索引/)
 })
 
 test('a missing transcript is tolerated instead of throwing at apply time', () => {
@@ -879,6 +933,18 @@ const renderOverlay = (registered) => {
   return renderToStaticMarkup(React.createElement(overlay.type, overlay.props))
 }
 
+/** Render the sidebar entry — where the annotation count lives now that the badge is gone. */
+const renderSidebar = (registered) => {
+  const entry = registered['sidebar.footer.action'].component()
+  return renderToStaticMarkup(React.createElement(entry.type, entry.props))
+}
+
+/** Render the Settings section — where the diagnostics moved, out of the reader's way. */
+const renderSettings = (registered) => {
+  const section = registered['settings.section'].component()
+  return renderToStaticMarkup(React.createElement(section.type, section.props))
+}
+
 test('an answer goes through the shell Markdown renderer, a question stays literal', async () => {
   const calls = []
   const client = createClient({ annotations: [storedAnnotation()] })
@@ -991,39 +1057,36 @@ test('without the shell atoms the popup still renders the answer as plain text',
 
   const props = client.overlayProps()
   props.onOpenAnnotation('a1', SEGMENT)
-  props.onToggleDiagnostics()
   const markup = renderOverlay(client.registered)
 
   assert.match(markup, /第一答/, 'the answer is still shown')
   assert.doesNotMatch(markup, /data-md="yes"/, 'and not through a renderer that is not there')
-  assert.match(markup, /Markdown: 回落为纯文本/, 'the card reports the fallback rather than hiding it')
-  assert.match(markup, /MarkdownText 缺失/)
+  // The fallback is reported in Settings now, not in a panel over the page.
+  const settings = renderSettings(client.registered)
+  assert.match(settings, /回落为纯文本/, 'Settings reports the fallback rather than hiding it')
+  assert.match(settings, /MarkdownText missing/)
 })
 
-test('the diagnostics card reports where the Host keeps the data', async () => {
-  // The plugin cannot choose the storage path — DSH's JSON backend owns one root for the
-  // whole process — so reporting the resolved one is the honest version of that answer. It
-  // arrives on the ping reply, which is why the card has it without a second request.
-  const { client, props } = await engine({ annotations: [storedAnnotation()] })
-  props.onToggleDiagnostics()
-  const markup = renderOverlay(client.registered)
-  assert.match(markup, /存储: .*inline_annotations\.json/, 'the resolved path is shown, not guessed by the reader')
+test('Settings reports where the Host keeps the data', async () => {
+  // The plugin cannot choose the storage path — DSH's JSON backend owns one root for the whole
+  // process — so reporting the resolved one is the honest version of that answer. It arrives on
+  // the ping reply, which is why the section has it without a second request.
+  const { client } = await engine({ annotations: [storedAnnotation()] })
+  const settings = renderSettings(client.registered)
+  assert.match(settings, /inline_annotations\.json/, 'the resolved path is shown, not guessed by the reader')
 })
 
-test('the diagnostics card reports which renderer is live', async () => {
+test('Settings reports which renderer is live', async () => {
   const calls = []
   const client = createClient({ annotations: [storedAnnotation()] })
   const bundle = loadBundle({ fetch: client.fetchStub, primitives: fakeAtoms(calls) })
   bundle.exports.apply(client.ctx)
   await settle()
 
-  const props = client.overlayProps()
-  props.onToggleDiagnostics()
-  const markup = renderOverlay(client.registered)
-
-  assert.match(markup, /Markdown: 开/)
-  assert.match(markup, /MarkdownText ok/)
-  assert.match(markup, /MessageText ok/)
+  const settings = renderSettings(client.registered)
+  assert.match(settings, /Markdown 渲染/)
+  assert.match(settings, /MarkdownText ok/)
+  assert.match(settings, /MessageText ok/)
 })
 
 test('the answer renderer gets the labels DSH 0.2 asks for, and the 0.1 prop', async () => {

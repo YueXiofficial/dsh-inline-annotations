@@ -12,7 +12,7 @@ Anchored inline annotations for DeepSeek Harness web conversations.
 > down with the rest of the process.
 >
 > Tested and working: **`0.2.1-rc.5`** (developed against) and **`0.2.2-rc.1`** (boot smoke
-> passes). On anything newer, run `npm run runtime` and look at the diagnostics card before
+> passes). On anything newer, run `npm run runtime` and look at the annotations section in Settings before
 > assuming it works — the harness moves fast and has broken this plugin twice in one release.
 
 Select a phrase in an assistant answer with a normal left-drag, click the
@@ -71,9 +71,11 @@ the files but not in the running process until the next `dsh web` restart.**
 - **Underline layering is per block.** Two overlapping annotations in different
   blocks never stack, which is correct, but a wrapped underline inside one block
   is layered by text offset rather than by line.
-- **The diagnostics card is scaffolding.** It exists to make the anchor verifiable
-  — resolution status, `msgId`, offsets, block hash, and a running log — and is
-  removed once the sidebar entry no longer needs to prove itself.
+- **The diagnostics live in Settings, not on the page.** They used to be a floating card
+  toggled from the sidebar entry, which made the most prominent control a developer surface and
+  put a second panel over the transcript. Settings → 批注 now carries the resolution status,
+  `msgId`, offsets, block hash and the running log, and the sidebar entry opens the reader's
+  annotation index instead.
 
 ### Four defects found by reviewing the glue before running it
 
@@ -311,7 +313,7 @@ check that caught both DSH 0.2 regressions (moved session store, renamed rendere
 
 The harness moves fast: 0.1 → 0.2 alone moved the current-session store and renamed a Markdown
 renderer prop, and both broke this plugin until fixed. If a release breaks something, the
-diagnostics card, `npm run runtime` and [RECOVERY.md](RECOVERY.md) are the shortest path back.
+annotations section in Settings, `npm run runtime` and [RECOVERY.md](RECOVERY.md) are the shortest path back.
 
 `npm run runtime` reports each check as PASS, FAIL or **PENDING**, and PENDING is
 the honest answer before a restart: it is not a failure and exits 0. A real
@@ -435,16 +437,16 @@ matters.
 
 ## Languages
 
-The reader-facing surface follows the harness language: the create button, the badge, the
-thread chrome, the chooser, the usage line and the code-block labels are registered with
-`ctx.locale` under the `inline-annotations` namespace in **Chinese and English**, and a
-language switch in the harness re-renders an already-open popup.
+The reader-facing surface follows the harness language: the create button, the sidebar entry,
+the annotation index, the thread chrome, the chooser, the usage line, the code-block labels and
+the Settings section are registered with `ctx.locale` under the `inline-annotations` namespace in
+**Chinese and English**, and a language switch in the harness re-renders an already-open popup.
 
 Chinese doubles as the **fallback**. `ctx.locale` belongs to another client plugin, so a
 harness where it is missing — or an older one — still gets a working UI in Chinese rather than
 raw keys.
 
-**The diagnostics card is deliberately not translated.** It is a debug surface for whoever
+**The annotations section in Settings is deliberately not translated.** It is a debug surface for whoever
 reports a bug; its strings are interleaved with identifiers such as `block 1a2b3c4d` and
 `session-…`, and translating them would be churn for a reader who does not exist. The same goes
 for the `note()` log lines the card shows.
@@ -477,7 +479,7 @@ routes a domain to a backend by name, and the JSON backend owns one root for the
 process, so a per-plugin data directory cannot be expressed from inside a plugin. The data
 therefore lives at `$DSH_HOME/storages/inline_annotations.json`; to move it, configure that
 backend's `root` — which moves every JSON-backed plugin. The resolved location is reported
-in the diagnostics card so it never has to be guessed.
+in the Settings section so it never has to be guessed.
 
 ## Bare imports need an explicit anchor
 
@@ -710,8 +712,8 @@ uninstalling anything — see [RECOVERY.md](RECOVERY.md).
 
 - **DSH 0.2.x.** `0.2.1-rc.5` is what this was developed against and `0.2.2-rc.1` passes the boot
   smoke. **`0.1.x` is not supported** — see the notice at the top of this file for the measured
-  reason. On a newer harness, run `npm run runtime` and check the diagnostics card before
-  assuming anything.
+  reason. On a newer harness, run `npm run runtime` and check the annotations section in Settings
+  before assuming anything.
 - **Node 24**, which is what DSH 0.2 ships.
 - A **web** profile. The plugin registers two UI slots (`shell.overlay`,
   `sidebar.footer.action`) and one HTTP route on the harness's own server — it does not open
@@ -753,14 +755,19 @@ A later `pnpm install` (or `dsh plugin …`) inside the profile may prune an unk
 from `node_modules`. If the plugin disappears after any package-management command, re-create
 the junction and confirm the name is still listed in `dsh.profile.bundles`.
 
-## Verifying batch 0
+## Verifying the client half loaded
 
 1. Restart `dsh web` — the client bundle is hashed into the boot graph at
    startup, so the browser half cannot appear without a restart.
-2. One sidebar-footer button labelled `批注 ✓` appears at the bottom of the
-   sidebar; clicking it reports whether the shared primitives package resolved.
-3. The Host half is confirmed independently by `.smoke/host-loaded.json`
-   appearing next to this README, with a timestamp from the restart.
+2. A sidebar-footer button labelled `批注` (or `批注 N`) appears at the bottom of the sidebar.
+   Clicking it opens the annotation index; the entry existing at all proves the browser half
+   applied and its slot registered.
+3. The Settings page gains an **Annotations** section, which reports the session, the renderer,
+   the segment count and the resolved storage path.
+4. The Host half is confirmed independently by `.smoke/host-loaded.json` appearing next to this
+   README, with a timestamp from the restart.
+
+`npm run runtime` automates 2 and 4.
 
 ## No build step
 

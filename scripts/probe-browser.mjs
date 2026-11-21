@@ -164,32 +164,49 @@ try {
   record('the app rendered', (await page.$('body')) !== null, await page.title())
   await shoot(page, 'loaded')
 
-  // ── the plugin's two entry points ─────────────────────────────────────────
+  // ── the plugin's entry point ──────────────────────────────────────────────
+  //
+  // The label is `批注` (no annotations yet in a throwaway profile) or `批注 N`. The floating
+  // badge that used to duplicate this count is gone — it sat on the harness's own settings
+  // button — so the sidebar entry is the only affordance and the one worth checking.
   const sidebar = await page.evaluate(() => {
-    const button = [...document.querySelectorAll('button')].find((candidate) => candidate.textContent.includes('批注 ✓'))
+    const button = [...document.querySelectorAll('button')].find((candidate) => /^批注( \d+)?$/.test(candidate.textContent.trim()))
     return button === undefined ? null : { text: button.textContent.trim(), visible: button.offsetParent !== null }
   })
-  record('the sidebar entry is present', sidebar !== null, sidebar === null ? 'no button labelled 批注 ✓' : JSON.stringify(sidebar))
+  record('the sidebar entry is present', sidebar !== null, sidebar === null ? 'no button labelled 批注' : JSON.stringify(sidebar))
+  record('nothing floats over the harness footer controls', await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((candidate) => /^批注( \d+)?$/.test(candidate.textContent.trim()))
+    if (button === undefined) return true
+    const footer = button.closest('footer, [class*="footer" i]') ?? button.parentElement
+    // The badge was `position: fixed; left: 16; bottom: 16`; nothing with that geometry may exist
+    // besides the harness's own controls.
+    return [...document.querySelectorAll('button')].every((candidate) => {
+      const style = getComputedStyle(candidate)
+      if (style.position !== 'fixed' || style.left !== '16px' || style.bottom !== '16px') return true
+      return candidate === button || footer === null || footer.contains(candidate)
+    })
+  }), 'a fixed pill at the bottom-left was the overlap')
 
-  const badgeBefore = await page.evaluate(() => {
-    const button = [...document.querySelectorAll('button')].find((candidate) => /^批注 \d/.test(candidate.textContent.trim()))
-    return button === undefined ? null : button.textContent.trim()
-  })
-  record('the overlay badge mounted', badgeBefore !== null, String(badgeBefore))
-
-  // ── does the diagnostics card open? ───────────────────────────────────────
+  // ── the sidebar entry opens the annotation index ─────────────────────────
+  //
+  // It used to open a diagnostics card. That changed: the entry is the reader's way back to
+  // their own annotations, and the diagnostics moved into Settings. This check follows the
+  // entry to its real destination.
   if (sidebar !== null) {
     await page.evaluate(() => {
-      const button = [...document.querySelectorAll('button')].find((candidate) => candidate.textContent.includes('批注 ✓'))
-      button.click()
+      const button = [...document.querySelectorAll('button')].find((candidate) => /^批注( \d+)?$/.test(candidate.textContent.trim()))
+      if (button !== undefined) button.click()
     })
     await new Promise((resolve) => setTimeout(resolve, 600))
-    const card = await page.evaluate(() => {
-      const node = [...document.querySelectorAll('div')].find((candidate) => candidate.textContent.startsWith('会话: ') && candidate.children.length > 2)
-      return node === undefined ? null : node.textContent.slice(0, 400)
+    const index = await page.evaluate(() => {
+      const panel = [...document.querySelectorAll('div')].find((candidate) => {
+        const text = candidate.textContent
+        return (text.startsWith('本会话 ') && text.includes('条批注')) || text.includes('选中回答中的一句话')
+      })
+      return panel === undefined ? null : panel.textContent.slice(0, 300)
     })
-    record('clicking the sidebar entry opens the diagnostics card', card !== null, card === null ? 'no card appeared' : card.replace(/\n/g, ' | '))
-    await shoot(page, 'card-open')
+    record('clicking the sidebar entry opens the annotation index', index !== null, index === null ? 'no index appeared' : index.replace(/\n/g, ' | '))
+    await shoot(page, 'index-open')
   }
 
   // ── session and transcript ────────────────────────────────────────────────

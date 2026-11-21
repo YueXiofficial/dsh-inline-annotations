@@ -69,7 +69,7 @@ Two consequences worth stating, because both are load-bearing:
 **The path is not configurable, and that is not an oversight.** The facility routes a domain to a
 backend by name, and the JSON backend owns one root for the whole process; a per-plugin directory
 cannot be expressed from inside a plugin. The resolved path is therefore *reported* (on the ping
-reply, into the diagnostics card) instead of pretended to be configurable.
+reply, into the Settings section) instead of pretended to be configurable.
 
 ## 5. Rounds, cache prefix, and what is committed
 
@@ -136,7 +136,7 @@ So the rules are:
 - The browser half has an **error boundary** around the popup body. On DSH 0.2 a renamed renderer
   prop made one answer throw during render, and React unmounted the whole overlay with it — no
   underlines, no button, nothing but a reload. A boundary turns that into one panel saying what
-  failed, and the message also reaches the diagnostics card.
+  failed, and the message also reaches the Settings section.
 
 ## 9. The browser half
 
@@ -204,7 +204,7 @@ repeated in the README.
   attaching multi-block context would be a different, smaller change.
 - **The plugin depends on DOM structure** — the transcript scrollport, prose blocks, and two slot
   names. Those are stable in practice but they are not a contract.
-- **The diagnostics card is Chinese**, deliberately; it is a debug surface.
+- **The Settings section is Chinese**, deliberately; it is a debug surface.
 - **No "start over"** for a thread, and no unread indicator — the latter was dropped on evidence:
   every committed round is marked seen as it lands, so an "unread" flag could never light up.
 - **Storage lives where DSH puts it**, one root for every JSON-backed plugin.
