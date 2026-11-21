@@ -548,14 +548,40 @@ test('an empty index teaches the gesture instead of showing nothing', async () =
 
 test('an index row whose text is not on the page says so and explains itself', async () => {
   // In this harness there is no DOM, so nothing is located — which is exactly the state a reader
-  // sees for an annotation whose message is not currently rendered. The row must not look broken:
-  // it names the condition and carries the explanation in its tooltip.
+  // sees for a compacted message. The row must not look broken: it names the condition and
+  // carries the explanation (compaction) in its tooltip.
   const { client, props } = await engine({ annotations: [storedAnnotation()] })
   props.onToggleIndex()
   const markup = renderOverlay(client.registered)
 
-  assert.match(markup, /页面里没找到这段文字/, 'the row names the condition rather than saying nothing')
-  assert.match(markup, /滚回那条消息/, 'and the tooltip says what to do about it')
+  assert.match(markup, /页面无此段/, 'the row names the condition rather than saying nothing')
+  assert.match(markup, /上下文压缩/, 'and the tooltip explains why the underline cannot be drawn')
+})
+
+test('each index row has its own delete control, and it asks before deleting', async () => {
+  // Deleting used to require opening the thread, which is impossible for a row whose text is no
+  // longer rendered — exactly the rows that need deleting most. The two controls are separate:
+  // opening must not be a side effect of hovering the delete button, or the reverse.
+  const { client, props } = await engine({ annotations: [storedAnnotation()] })
+  props.onToggleIndex()
+  const markup = renderOverlay(client.registered)
+
+  assert.match(markup, />删除</, 'the row carries a delete control')
+  assert.match(markup, /删除整条批注及其全部轮次/, 'with a tooltip saying what it removes')
+  assert.doesNotMatch(markup, /确认删除？/, 'the first render never asks for confirmation unprompted')
+})
+
+test('deleting from the index revokes through the Host', async () => {
+  // The engine half of that button: the index calls `onDelete`, which must reach the revoke
+  // endpoint rather than mutating client state optimistically.
+  const { client, props } = await engine({ annotations: [storedAnnotation()] })
+  props.onDelete('a1')
+  await settle()
+
+  const revoke = client.requests.find((entry) => entry.method === 'revoke')
+  assert.ok(revoke, 'the Host is told')
+  assert.equal(revoke.payload.id, 'a1')
+  assert.equal(typeof revoke.payload.revokedAt, 'number', 'and told when, so the tombstone is stamped')
 })
 
 test('revealing an annotation opens its thread, and an unknown id does nothing', async () => {

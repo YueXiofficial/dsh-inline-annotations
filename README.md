@@ -598,6 +598,18 @@ anywhere to show for it. `chooseLocation` in the `client-core` region is that ru
 in one place, and it is unit-tested — the fallback is consulted only when the
 block hash found nothing at all, because block identity is the stronger signal.
 
+### What relocation cannot do: the text may be gone
+
+Relocation can only find a block that is **rendered**. Once the context is compacted, the earlier
+messages are no longer on the page, so an annotation anchored to them has source offsets that
+still resolve on the Host and nothing to draw under. That is not a bug in the anchor — it is the
+one thing a document-anchored annotation cannot survive.
+
+The reader is told rather than left guessing: the annotation index marks such a row 「页面无此段」
+with the reason in its tooltip, the discussion still opens (its rounds are stored, not rendered),
+and the row carries its own delete button — because before the index existed the only way to reach
+delete was the popup, which is exactly the thing that could not be reached.
+
 ## The side thread
 
 The popup is where the feature's cost argument is actually won or lost, so its
