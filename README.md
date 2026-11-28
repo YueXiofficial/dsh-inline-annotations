@@ -1,22 +1,29 @@
 # dsh-inline-annotations
 
-Anchored inline annotations for DeepSeek Harness web conversations.
+**Select a sentence inside an answer, ask about it, and the answer opens in its own window — the
+main conversation's context grows by zero tokens. The sentence keeps a red underline as the way
+back, so the discussion is never lost and never re-pasted.**
 
-> ## ⚠️ Supported: DSH **0.2.x** on **Windows 11**
->
-> **DSH 0.1.x is not supported — do not install this there.** Verified on `0.1.0-rc.6`: that
-> generation's `dsh web` exits with `user patch-layer watching requires the Cordis HMR service`
-> **on a clean profile with no plugin installed**, so it cannot serve the GUI at all on a current
-> Node (24) setup. The failure is the harness's, not this plugin's — this plugin actually
-> activates there (`stage: ready`, storage domain open, all nine endpoints) and is then taken
-> down with the rest of the process.
->
-> **Platform: Windows 11 only, so far.** That is where every verified run happened; Linux and
-> macOS are untested rather than unsupported. See [Compatibility](#compatibility).
->
-> Tested and working: **`0.2.1-rc.5`** (developed against) and **`0.2.2-rc.1`** (boot smoke
-> passes). On anything newer, run `npm run runtime` and look at the annotations section in Settings before
-> assuming it works — the harness moves fast and has broken this plugin twice in one release.
+<!-- A 20-second recording belongs here (`docs/demo.gif`, no audio, captions only). When it exists,
+replace this comment with:
+![Selecting a sentence, asking about it, reading the streamed answer, and the underline that stays](docs/demo.gif)
+-->
+
+```sh
+git clone https://github.com/YueXiofficial/dsh-inline-annotations
+dsh plugin --profile web add ./dsh-inline-annotations
+```
+
+> **Not on npm yet.** Once it is published the command above collapses to
+> `dsh plugin --profile web add dsh-inline-annotations`; until then, clone and point at the
+> checkout. [Install](#install) has the details, including what to do when `pnpm` is missing.
+
+> **Windows 11 · DSH 0.2.x.** 0.1.x is not supported; Linux and macOS are untested rather than
+> unsupported. See [Compatibility](#compatibility).
+
+> **中文简介**：选中回答里的一句话，就地追问——回答开在自己的小窗，主对话上下文**一个 token 都不增加**，
+> 那句话留下一条红下划线作为回到这段讨论的入口。侧栏「批注」可回看、跳转、删除。详见
+> [PRODUCT.md](PRODUCT.md)。
 
 Select a phrase in an assistant answer with a normal left-drag, click the
 floating button, and an anchored side thread opens with the selection's
@@ -24,7 +31,11 @@ paragraph attached. The thread is a mini conversation that never touches the mai
 conversation's context — it contributes zero tokens to it — and the place you
 selected keeps a red underline as the permanent way back.
 
-**Status: feature-complete, pre-release.** 269 unit tests, three artefact gates
+The sidebar's **批注** entry lists every annotation in the session (quote, rounds, when), jumps
+back to any of them, and deletes them two-step. The plugin's own Settings section reports where
+its data lives and what it is doing.
+
+**Status: feature-complete, pre-release.** 276 unit tests, three artefact gates
 (`verify`, `verify:package`, `verify:boot`) and a compatibility matrix pass; the flow has been
 verified end to end against the live harness — real provider calls (`npm run probe:llm`), and a
 full pass in real Edge that selects text, opens the thread, types a question, watches the answer

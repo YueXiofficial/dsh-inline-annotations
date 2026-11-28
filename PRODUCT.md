@@ -160,8 +160,8 @@ node scripts/install-profile.mjs     # 幂等：junction + profile 清单注册
 **验证**：
 
 ```sh
-npm test                             # 269 项离线测试，不需要 DSH 启动
-npm run verify                       # 安装门 23 项 + 组合树门 + 打包产物门 15 项
+npm test                             # 276 项离线测试，不需要 DSH 启动
+npm run verify                       # 安装门 27 项 + 组合树门 + 打包产物门 15 项
 npm run verify:boot                  # 无头启动一次，确认两半真的激活（约 3 秒）
 npm run runtime                      # 对正在运行的 instance：两半是否真的加载了
 npm run probe:llm                    # 真实 provider 两轮调用（会花费，自清理）
