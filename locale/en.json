@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Inline Annotations",
+    "description": "Select a sentence in an answer and ask about it: the answer opens in its own window, the main conversation's context grows by zero tokens, and the sentence keeps a red underline as the way back. The sidebar lists, jumps to, and deletes annotations.",
+    "detail": "README.md"
+  }
+}

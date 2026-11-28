@@ -36,6 +36,7 @@
     "PRODUCT.md",
     "RECOVERY.md",
     "docs",
+    "locale",
     "disable-plugin.yml",
     "LICENSE",
     "scripts/profile-plugin.mjs"
