@@ -10,13 +10,12 @@ replace this comment with:
 -->
 
 ```sh
-git clone https://github.com/YueXiofficial/dsh-inline-annotations
-dsh plugin --profile web add ./dsh-inline-annotations
+dsh plugin --profile web add dsh-inline-annotations
 ```
 
-> **Not on npm yet.** Once it is published the command above collapses to
-> `dsh plugin --profile web add dsh-inline-annotations`; until then, clone and point at the
-> checkout. [Install](#install) has the details, including what to do when `pnpm` is missing.
+> `dsh-inline-annotations@0.1.0` is published on npm. Working from a checkout instead? Clone it and
+> pass the directory: `dsh plugin --profile web add ./dsh-inline-annotations`.
+> [Install](#install) has the details, including what to do when `pnpm` is missing.
 
 > **Windows 11 · DSH 0.2.x.** 0.1.x is not supported; Linux and macOS are untested rather than
 > unsupported. See [Compatibility](#compatibility).
@@ -292,6 +291,7 @@ npm run verify         # install + composed-tree + packed-artefact gates (before
 npm run runtime        # did both halves load (after a restart)
 npm run verify:package # what a published tarball actually contains, and that it loads
 npm run verify:boot    # install into a throwaway home, boot headless, assert it activates
+node scripts/verify-boot.mjs --from-registry   # the same, installing the published package
 npm run verify:compat  # the boot smoke across several harness versions
 npm run probe:llm      # two real model calls through the live Host, then cleans up
 npm run probe:fidelity # does the prompt still refuse to invent code (one call)
@@ -307,6 +307,11 @@ no smoke marker, no development log, no tests) and that `Config` survives packin
 path (`dsh plugin --profile web add`), a headless `dsh web --no-open --port 0`, then the
 plugin's own readiness marker and one RPC round trip. It takes a few seconds and never touches
 the developer's profile or smoke marker.
+
+Add `--from-registry` (`node scripts/verify-boot.mjs --from-registry`) to install the
+**published** package instead of the checkout. Those are different artefacts — the tarball carries
+only the `files` whitelist and no `.git` — so this is the check that the thing on npm activates,
+rather than the directory it was built from.
 
 `npm run verify:compat` installs each requested harness into its own temporary prefix — never
 the global one — and runs the same smoke against it. That is the local version of the CI

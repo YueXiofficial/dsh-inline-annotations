@@ -34,6 +34,16 @@ const valueOf = (name, fallback) => {
 const DSH = valueOf('--dsh', 'dsh')
 const KEEP = flag('--keep')
 const TIMEOUT_SECONDS = Number(valueOf('--timeout', '90'))
+/**
+ * Install from the public registry instead of the checkout.
+ *
+ * This is what a user actually installs, and it is a different artefact from the working tree:
+ * the tarball has only the `files` whitelist, no `.git`, and a `link:` dependency is not
+ * involved. Running the boot smoke against the published package is the only way to know the
+ * shipped thing activates, not just the directory it was built from.
+ */
+const FROM_REGISTRY = flag('--from-registry')
+const INSTALL_SPEC = FROM_REGISTRY ? PACKAGE_NAME : PACKAGE_DIR
 
 const results = []
 const record = (name, ok, detail) => results.push({ name, ok: ok === true, detail })
@@ -69,8 +79,12 @@ const env = {
 process.stdout.write(`verify-boot: home ${home}\n`)
 
 // ── the sanctioned install path ─────────────────────────────────────────────
-const install = run(`${DSH} plugin --profile web add "${PACKAGE_DIR}"`, env)
-record('the plugin installs into a fresh profile', install.status === 0, install.status === 0 ? '' : (install.stderr || install.stdout || '').slice(-300))
+const install = run(`${DSH} plugin --profile web add "${INSTALL_SPEC}"`, env)
+record(
+  FROM_REGISTRY ? 'the published package installs into a fresh profile' : 'the plugin installs into a fresh profile',
+  install.status === 0,
+  install.status === 0 ? '' : (install.stderr || install.stdout || '').slice(-300),
+)
 
 const manifestPath = join(home, 'profiles', 'web', 'package.json')
 let bundles = []
