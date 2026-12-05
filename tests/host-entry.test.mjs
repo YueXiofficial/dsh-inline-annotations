@@ -232,7 +232,35 @@ test('configured limits reach the request that is actually billed', async () => 
   const text = call.messages[0].content[0].text
   const start = text.indexOf('【上下文】\n') + '【上下文】\n'.length
   const attached = text.slice(start, text.indexOf('\n\n【要询问的内容】'))
-  assert.equal(attached, PARAGRAPH.slice(0, 12), 'and the attached paragraph is clamped to contextChars')
+  assert.ok(attached.startsWith(PARAGRAPH.slice(0, 12)), 'and the attached paragraph is clamped to contextChars')
+  // The clamp is disclosed rather than silent: a model handed a paragraph cut mid-sentence
+  // otherwise reasons past the edge of what it was given.
+  assert.match(attached, /已被截断/, 'and the model is told the material was cut')
+  assert.doesNotMatch(attached, /依赖两个独立端点/, 'the tail is genuinely absent')
+})
+
+test('material the reader pasted is passed through at the size they chose', async () => {
+  // The cap exists for text captured from the page. A document the reader pasted is their own
+  // choice, made with the size visible in the composer — clipping it silently would be worse
+  // than spending the tokens.
+  const host = await mounted({}, { contextChars: 12 })
+  const anchor = await resolvedAnchor(host)
+  const pasted = '文档内容'.repeat(40)
+  const asked = await rpc(host.call, 'ask', {
+    sessionId: 'session-1',
+    anchor,
+    context: pasted,
+    contextIsCustom: true,
+    question: '这是什么',
+    at: 1,
+  })
+  await waitForJob(host, asked.json.value.jobId)
+
+  const text = host.llmCalls[0].messages[0].content[0].text
+  const start = text.indexOf('【上下文】\n') + '【上下文】\n'.length
+  const attached = text.slice(start, text.indexOf('\n\n【要询问的内容】'))
+  assert.equal(attached, pasted, 'no truncation, so no notice either')
+  assert.doesNotMatch(attached, /已被截断/)
 })
 
 test('stateDir moves the diagnostics marker out of the package directory', async () => {

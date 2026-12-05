@@ -731,6 +731,8 @@ test('a question streams into the thread and settles as a stored round', async (
     id: 'a1',
     anchor: storedAnnotation().anchor,
     context: PARAGRAPH,
+    // Captured prose is not custom material, so the Host keeps its configured cap.
+    contextIsCustom: false,
     question: '第二问',
     at: asked.payload.at,
   })
@@ -812,6 +814,66 @@ test('stopping a round discards it and hands the question back', async () => {
   await settle()
   await settle()
   assert.deepEqual(store.get().windows[0].messages.map((message) => message.text), ['第一问', '第一答'])
+})
+
+test('the context can be narrowed to the selected sentence before the first round', async () => {
+  // The paragraph is the default because it is usually the right amount, but the reader decides:
+  // one sentence is cheaper, and "none" answers from the words alone.
+  const { client, props, store } = await engine({ annotations: [storedAnnotation({ rounds: [] })] })
+  props.onOpenAnnotation('a1', SEGMENT)
+  const key = store.get().windows[0].key
+  assert.equal(store.get().windows[0].contextKind, 'block', 'the paragraph is the default')
+
+  props.onSetContextKind(key, 'sentence')
+  assert.equal(store.get().windows[0].context, '示例锚点', 'only the words the reader selected')
+
+  props.onInput(key, '这是什么')
+  await props.onSend(key)
+  const asked = client.requests.find((request) => request.method === 'ask')
+  assert.equal(asked.payload.context, '示例锚点')
+  assert.equal(asked.payload.contextIsCustom, false, 'still subject to the configured cap')
+})
+
+test('the context can be dropped entirely, and that sends none', async () => {
+  const { client, props, store } = await engine({ annotations: [storedAnnotation({ rounds: [] })] })
+  props.onOpenAnnotation('a1', SEGMENT)
+  const key = store.get().windows[0].key
+
+  props.onSetContextKind(key, 'none')
+  props.onInput(key, '只按这句话回答')
+  await props.onSend(key)
+
+  const asked = client.requests.find((request) => request.method === 'ask')
+  assert.equal(asked.payload.context, null, 'no material at all')
+})
+
+test('pasted material is sent as custom, at the size the reader chose', async () => {
+  // Pasted text is the reader's own document. It is deliberately not clipped by `contextChars`,
+  // and the flag is what tells the Host to leave it alone.
+  const { client, props, store } = await engine({ annotations: [storedAnnotation({ rounds: [] })] })
+  props.onOpenAnnotation('a1', SEGMENT)
+  const key = store.get().windows[0].key
+  const pasted = '文档内容'.repeat(2000)
+
+  props.onContextText(key, pasted)
+  assert.equal(store.get().windows[0].contextKind, 'custom', 'typing is what makes it custom')
+  props.onInput(key, '总结这份材料')
+  await props.onSend(key)
+
+  const asked = client.requests.find((request) => request.method === 'ask')
+  assert.equal(asked.payload.context, pasted, 'nothing was trimmed on the way out')
+  assert.equal(asked.payload.contextIsCustom, true, 'and the Host is told not to trim it')
+})
+
+test('after the first round the context row reports what was used instead of offering a choice', async () => {
+  // Once a round commits the material is part of the request prefix. Offering to change it then
+  // would produce a request that disagrees with the stored annotation, so the row is read-only.
+  const { client, props } = await engine({ annotations: [storedAnnotation()] })
+  props.onOpenAnnotation('a1', SEGMENT)
+  const markup = renderOverlay(client.registered)
+
+  assert.match(markup, /上下文（首轮已固定）/, 'the row says the context is fixed')
+  assert.doesNotMatch(markup, /仅这句/, 'and offers no kinds to switch to')
 })
 
 test('a failed round leaves no trace in the thread and hands the question back', async () => {

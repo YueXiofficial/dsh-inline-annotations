@@ -493,7 +493,7 @@ entry point — or a `--patch` overlay that only sets `config:`:
 | Field | Default | What it bounds |
 |---|---|---|
 | `maxAnswerTokens` | `2000` | One answer's output. This is the per-round cost ceiling; the session's own `maxTokens` is deliberately not forwarded, because a coding-agent budget would truncate an explanation |
-| `contextChars` | `2000` | The paragraph attached to a question, in characters. Clamped on the Host side — the boundary that costs tokens |
+| `contextChars` | `2000` | The captured paragraph attached to a question, in characters. Clamped on the Host side, and the clamp is disclosed to the model. **Pasted material is never truncated** — see [The side thread](#the-side-thread) |
 | `stateDir` | `''` | Where the diagnostics marker (`host-loaded.json`) is written. Set it when the install directory is read-only (pnpm's store, Nix, a container image) |
 
 Every default equals the value that was hardcoded before the setting existed, so an
@@ -639,6 +639,31 @@ delete was the popup, which is exactly the thing that could not be reached.
 
 The popup is where the feature's cost argument is actually won or lost, so its
 shape is a design decision rather than presentation.
+
+**The context is chosen before the first round, and then it is fixed.** Four kinds, picked from the
+popup's context row:
+
+| Kind | What the model gets |
+|---|---|
+| This sentence | just the words the reader selected — cheapest, right for "what does this term mean" |
+| The paragraph | the block the anchor sits in, the default and the behaviour every earlier version had |
+| None | nothing; the question is answered from its own wording |
+| Custom | whatever the reader pastes, **at whatever size they choose** — a document, code, notes from elsewhere |
+
+The row is read-only once a round commits: that material is now the prefix every later round
+reuses, so offering to change it would produce requests that disagree with the stored annotation.
+Changing one's mind means deleting the note and starting again — deliberately, because the
+alternative is an edit that silently re-sends history.
+
+Two behaviours are worth stating because they are not symmetric:
+
+- **Captured text is capped and the cap is disclosed.** `contextChars` (default 2000) applies to
+  the paragraph and the sentence, and when the material is cut the model is *told* it was cut.
+  Handing a model a paragraph chopped mid-sentence and letting it reason past the edge is the
+  failure this feature exists to prevent.
+- **Pasted text is not capped at all.** The reader chose it with its size visible in the popup, so
+  the plugin reports the cost above 20k characters instead of deciding for them. The Host is told
+  which kind it is (`contextIsCustom`), because the two rules cannot be applied to one string.
 
 **A round exists only once it completed.** Nothing is written while an answer
 streams: the first completed round creates the annotation and its round in one
