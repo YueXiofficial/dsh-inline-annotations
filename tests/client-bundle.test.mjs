@@ -901,9 +901,34 @@ test('the onion list drops blank blocks instead of filling the selector with the
   // reads as text, so it has to be dropped too — that was the difference between "the selector is
   // empty because there is nothing above" and "the selector is full of invisible rows".
   const zeroWidth = blocksAround(['\u200b', '\u200b\u200b', '锚点', '\ufeff'], '锚点', identity)
-  assert.deepEqual(zeroWidth, { up: [], down: [] }, 'invisible characters are not material')
+  assert.deepEqual(zeroWidth, { up: [], down: [], scoped: false }, 'invisible characters are not material')
 
-  assert.deepEqual(blocksAround(['a', 'b'], 'missing', identity), { up: [], down: [] }, 'an unknown anchor yields nothing')
+  assert.deepEqual(
+    blocksAround(['a', 'b'], 'missing', identity),
+    { up: [], down: [], scoped: false },
+    'an unknown anchor yields nothing',
+  )
+})
+
+test('the onion stops at the current turn when the shell labels one', async () => {
+  // A list that reaches into yesterday's conversation is one nobody scrolls. The shell stamps every
+  // rendered node with `data-chat-turn`, so the block list is limited to the anchor's own turn and
+  // reports whether that limit applied — the count alone cannot tell the two cases apart.
+  const client = createClient()
+  const bundle = loadBundle({ fetch: client.fetchStub })
+  const { blocksAround } = bundle.exports
+  const identity = (text) => text
+  const texts = ['上一轮', '上一轮结尾', '本轮第一段', '锚点', '本轮后续', '下一轮']
+
+  const sameTurn = (at) => at >= 2 && at <= 4
+  const { up, down, scoped } = blocksAround(texts, '锚点', identity, sameTurn)
+  assert.deepEqual(up, ['本轮第一段'], 'only what is earlier in this turn')
+  assert.deepEqual(down, ['本轮后续'], 'and only what follows in it')
+  assert.equal(scoped, true, 'and it says the scope was applied')
+
+  const unscoped = blocksAround(texts, '锚点', identity)
+  assert.equal(unscoped.scoped, false, 'without a scope everything is usable')
+  assert.equal(unscoped.up.length, 3, 'including earlier turns')
 })
 
 test('a failed round leaves no trace in the thread and hands the question back', async () => {
