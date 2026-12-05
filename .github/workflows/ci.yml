@@ -39,10 +39,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      # The harness must be present before `npm test`: the loader resolves its packages from
-      # the running installation, not from this package's dependencies (it has none).
+      # The harness must be present before `npm test`: the loader resolves zod/Schemastery
+      # through the harness installation, not through this package's dependencies.
       - name: Install the harness
         run: npm install --global @deepseek-ai/dsh@0.2.1-rc.5
+      # React is the other half of that story, and the opposite one: the harness 0.2
+      # installation ships no React at all (the page gets it from the shell bundle), so the
+      # client tests had nothing to render with. They passed on the author's machine only
+      # because an older 0.1 harness happened to be installed next to the new one, and every
+      # CI run went red on all three platforms because of it. `react`/`react-dom` are
+      # devDependencies now and `lib/resolve-package.mjs` anchors on this package last.
+      - name: Install dev dependencies
+        run: npm install --no-audit --no-fund
       - name: Unit tests
         run: npm test
       # The artefact gate packs a real tarball, extracts it and loads the plugin from there —
