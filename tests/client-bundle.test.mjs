@@ -884,6 +884,22 @@ test('after the first round the context row reports what was used instead of off
   assert.doesNotMatch(markup, /仅这句/, 'and offers no kinds to switch to')
 })
 
+test('the onion list drops blank blocks instead of filling the selector with them', async () => {
+  // A rendered transcript carries spacer paragraphs and formatting nodes with no text. Listing
+  // them made the selector look like an empty scrollable box — worse than a wrong count, because
+  // the reader cannot tell what they are choosing.
+  const client = createClient()
+  const bundle = loadBundle({ fetch: client.fetchStub })
+  const { blocksAround } = bundle.exports
+  const identity = (text) => text
+
+  const { up, down } = blocksAround(['第一段', '', '   ', '锚点', '后续一段', '\n'], '锚点', identity)
+  assert.deepEqual(up, ['第一段'], 'nearest-first, blanks dropped')
+  assert.deepEqual(down, ['后续一段'], 'document order, blanks dropped')
+
+  assert.deepEqual(blocksAround(['a', 'b'], 'missing', identity), { up: [], down: [] }, 'an unknown anchor yields nothing')
+})
+
 test('a failed round leaves no trace in the thread and hands the question back', async () => {
   const { props, store } = await engine({
     annotations: [storedAnnotation()],
