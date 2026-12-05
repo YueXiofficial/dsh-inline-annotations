@@ -608,57 +608,6 @@ test('the Settings section is registered with a label', () => {
   assert.equal(options.label(), '批注')
 })
 
-test('the reader-signal note asks for calibration instead of sending the explanation', async () => {
-  // The side thread's explanation is for the reader; the model already knows the term. What it
-  // cannot see is that the reader stopped — so the note says *that*, plus the three constraints
-  // that stop the model overshooting: no whole-answer simplification, gloss on first use, no
-  // apology.
-  const client = createClient()
-  const bundle = loadBundle({ fetch: client.fetchStub })
-  const text = bundle.exports.buildSignalText([storedAnnotation()])
-
-  assert.match(text, /【读者信号】/, 'it announces itself as a signal about the reader')
-  assert.match(text, /示例锚点/, 'and names what was looked up')
-  assert.match(text, /术语密度|前置假设/, 'and says what the lookup implies')
-  assert.match(text, /不要整体简化/, 'while forbidding whole-answer simplification')
-  assert.match(text, /白话注释/, 'and asking for a gloss on first use')
-  assert.match(text, /不要为上一轮道歉/, 'and no apology')
-  assert.doesNotMatch(text, /解释一下|意思是/, 'it must not carry the explanation itself')
-})
-
-test('several lookups become one aggregated note, capped in length', async () => {
-  const client = createClient()
-  const bundle = loadBundle({ fetch: client.fetchStub })
-  const many = ['甲', '乙', '丙', '丁', '戊', '己', '庚'].map((quote, index) => storedAnnotation({ id: `a${index}`, anchor: { ...storedAnnotation().anchor, quote } }))
-
-  const aggregated = bundle.exports.buildSignalText(many.slice(0, 3))
-  assert.match(aggregated, /整体/, 'three lookups read as a density problem, not three word problems')
-  for (const term of ['甲', '乙', '丙']) assert.match(aggregated, new RegExp(term))
-
-  const capped = bundle.exports.buildSignalText(many)
-  assert.match(capped, /等 7 处/, 'the note stays short and counts the rest')
-  assert.equal((capped.match(/「/g) ?? []).length, 5, 'and quotes at most five terms')
-})
-
-test('the signal chip is registered in the composer dock and says nothing without annotations', async () => {
-  const { client } = await engine({ annotations: [] })
-  const entry = client.registered['conversation.input.dock']
-
-  assert.ok(entry, 'the dock entry is registered')
-  assert.equal(entry.options.id, 'dsh-inline-annotations')
-  assert.ok(entry.options.inject().store, 'and the chip receives the store per session')
-  assert.equal(renderSignalChip(client.registered), '', 'no annotations, no chip')
-})
-
-test('the chip offers the note once the session has annotations', async () => {
-  const { client } = await engine({ annotations: [storedAnnotation()] })
-  const markup = renderSignalChip(client.registered)
-
-  assert.match(markup, /模型不知道这 1 处你没懂/, 'the chip counts what the reader looked up')
-  assert.match(markup, /复制提示/, 'and offers to copy the note')
-  assert.match(markup, /作为一条普通消息发进主对话/, 'while stating that the reader sends it')
-})
-
 test('the sidebar entry renders', () => {
   const client = createClient()
   const bundle = loadBundle({ fetch: client.fetchStub })
@@ -1032,18 +981,6 @@ const renderSidebar = (registered) => {
 const renderSettings = (registered) => {
   const section = registered['settings.section'].component()
   return renderToStaticMarkup(React.createElement(section.type, section.props))
-}
-
-/**
- * Render the reader-signal chip above the composer.
- *
- * The dock entry's props come from its own `inject`, which the harness calls per session —
- * calling it here is the same thing a mounted session does.
- */
-const renderSignalChip = (registered) => {
-  const entry = registered['conversation.input.dock']
-  const props = entry.options.inject()
-  return renderToStaticMarkup(React.createElement(entry.component, props))
 }
 
 test('an answer goes through the shell Markdown renderer, a question stays literal', async () => {

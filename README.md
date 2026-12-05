@@ -463,10 +463,9 @@ matters.
 ## Languages
 
 The reader-facing surface follows the harness language: the create button, the sidebar entry,
-the annotation index, the thread chrome, the chooser, the usage line, the code-block labels, the
-reader-signal chip and the Settings section are registered with `ctx.locale` under the
-`inline-annotations` namespace in **Chinese and English**, and a language switch in the harness
-re-renders an already-open popup.
+the annotation index, the thread chrome, the chooser, the usage line, the code-block labels and
+the Settings section are registered with `ctx.locale` under the `inline-annotations` namespace in
+**Chinese and English**, and a language switch in the harness re-renders an already-open popup.
 
 Chinese doubles as the **fallback**. `ctx.locale` belongs to another client plugin, so a
 harness where it is missing — or an older one — still gets a working UI in Chinese rather than
