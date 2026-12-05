@@ -648,12 +648,18 @@ popup's context row:
 | This sentence | just the words the reader selected — cheapest, right for "what does this term mean" |
 | The paragraph | the block the anchor sits in, the default and the behaviour every earlier version had |
 | None | nothing; the question is answered from its own wording |
-| Custom | **the onion**: 此段 is the anchor's block and cannot be edited; 上文 and 下文 are the surrounding prose, added one block at a time until the reader decides it is enough |
+| Custom | **the onion**: 此段 is the anchor's block and cannot be edited; 上文 and 下文 list the surrounding prose as clickable rows — click a row and everything from it to 此段 (or from 此段 to it) is included |
 
 Custom is deliberately not a paste box. The surrounding text is already on the page, so asking the
 reader to copy it would be asking them to do work the plugin can do — and how much context is
 enough is their judgement, not a fixed ±1. Composed material has **no cap**: the character count is
 on screen and the reader stops when they want to.
+
+The list stops at **the current turn**. The shell stamps every rendered chat node with
+`data-chat-turn`, and the candidates are limited to the anchor's own value, because a list that
+reaches into yesterday's conversation is one nobody scrolls and cannot place. When the attribute is
+absent the limit is skipped rather than guessed, and the region label says which happened
+(`本轮` or `全文`) — a count alone cannot tell those two cases apart.
 
 The three regions travel inside the material as labels (`——上文——`, `——此段（读者正在读的）——`,
 `——下文——`), and the system prompt explains them: a widened context without labels is one wall of
