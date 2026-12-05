@@ -243,4 +243,20 @@ weight:
 What survived is this note. If DSH ever exposes a per-turn, non-persistent instruction channel,
 the idea becomes viable again and the wording is in the git history (`de34564`).
 
+## 14. Considered and rejected: exporting to Markdown
+
+The instinct was data ownership: annotations live in one JSON file under `$DSH_HOME`, so an export
+button would "give the reader their notes back". Two problems, and the second is fatal to it.
+
+1. The data is already theirs, in a plain file, documented in this repository. "Trapped" was the
+   wrong word.
+2. **An export keeps the data and drops the context.** A note is a quote plus an explanation of that
+   quote; a week later, away from the answer it was anchored to, the explanation reads like an
+   answer to a question nobody asked. The value is in the reading moment, and exporting turns this
+   into a note-taking tool that real note-taking tools do better.
+
+If the desire comes back, the small version is a **copy** action — one thread, or one session, to
+the clipboard — not a file pipeline: the same intent without a new screen or a format decision.
+
+
 
