@@ -216,3 +216,31 @@ repeated in the README.
 - **No "start over"** for a thread, and no unread indicator — the latter was dropped on evidence:
   every committed round is marked seen as it lands, so an "unread" flag could never light up.
 - **Storage lives where DSH puts it**, one root for every JSON-backed plugin.
+
+## 13. Considered and rejected: the reader signal
+
+An annotation proves the reader stopped: they looked a term up, which means the answer's density
+exceeded their level. That is a signal a model cannot get from re-reading its own text, and it was
+tempting to forward it — "the reader looked up these terms; consider the level of your next answer".
+
+It was built, shipped to the author's machine, looked at, and removed. The reasons, in order of
+weight:
+
+1. **A message sent in the reader's name is permanent context.** DSH offers an out-of-tree client
+   plugin no way to influence one turn: there is no composer API reachable from the dock slot
+   (`inputActions` lives on the `conversation.composer.bar` chain, which a plugin cannot join
+   without owning the input bar), no per-turn instruction channel, and no `sessions.send`. The
+   note therefore becomes an ordinary message, and an ordinary message cannot be recalled.
+2. **Style instructions are sticky in exactly one direction.** Once "the reader found this too
+   dense" is in the context, the natural failure is a model that keeps explaining for a beginner,
+   and the only correction is a second permanent instruction fighting the first. There is no
+   dynamic correction available, and a correction channel was the one thing that would have made
+   the feature safe.
+3. **Without that, the cost is real and the benefit is speculative.** Copying a note and pasting it
+   is two steps of friction for a benefit most readers will never need, and the failure mode —
+   answers that never return to a rigorous register — is worse than the problem it solves.
+
+What survived is this note. If DSH ever exposes a per-turn, non-persistent instruction channel,
+the idea becomes viable again and the wording is in the git history (`de34564`).
+
+
