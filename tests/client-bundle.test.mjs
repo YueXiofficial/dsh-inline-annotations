@@ -897,6 +897,12 @@ test('the onion list drops blank blocks instead of filling the selector with the
   assert.deepEqual(up, ['第一段'], 'nearest-first, blanks dropped')
   assert.deepEqual(down, ['后续一段'], 'document order, blanks dropped')
 
+  // Zero-width spaces and BOMs are not `\s`. A node carrying only those renders as nothing but
+  // reads as text, so it has to be dropped too — that was the difference between "the selector is
+  // empty because there is nothing above" and "the selector is full of invisible rows".
+  const zeroWidth = blocksAround(['\u200b', '\u200b\u200b', '锚点', '\ufeff'], '锚点', identity)
+  assert.deepEqual(zeroWidth, { up: [], down: [] }, 'invisible characters are not material')
+
   assert.deepEqual(blocksAround(['a', 'b'], 'missing', identity), { up: [], down: [] }, 'an unknown anchor yields nothing')
 })
 
