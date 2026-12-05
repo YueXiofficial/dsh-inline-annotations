@@ -648,7 +648,16 @@ popup's context row:
 | This sentence | just the words the reader selected — cheapest, right for "what does this term mean" |
 | The paragraph | the block the anchor sits in, the default and the behaviour every earlier version had |
 | None | nothing; the question is answered from its own wording |
-| Custom | whatever the reader pastes, **at whatever size they choose** — a document, code, notes from elsewhere |
+| Custom | **the onion**: 此段 is the anchor's block and cannot be edited; 上文 and 下文 are the surrounding prose, added one block at a time until the reader decides it is enough |
+
+Custom is deliberately not a paste box. The surrounding text is already on the page, so asking the
+reader to copy it would be asking them to do work the plugin can do — and how much context is
+enough is their judgement, not a fixed ±1. Composed material has **no cap**: the character count is
+on screen and the reader stops when they want to.
+
+The three regions travel inside the material as labels (`——上文——`, `——此段（读者正在读的）——`,
+`——下文——`), and the system prompt explains them: a widened context without labels is one wall of
+text in which "this paragraph" has no referent.
 
 The row is read-only once a round commits: that material is now the prefix every later round
 reuses, so offering to change it would produce requests that disagree with the stored annotation.
@@ -661,9 +670,10 @@ Two behaviours are worth stating because they are not symmetric:
   the paragraph and the sentence, and when the material is cut the model is *told* it was cut.
   Handing a model a paragraph chopped mid-sentence and letting it reason past the edge is the
   failure this feature exists to prevent.
-- **Pasted text is not capped at all.** The reader chose it with its size visible in the popup, so
-  the plugin reports the cost above 20k characters instead of deciding for them. The Host is told
-  which kind it is (`contextIsCustom`), because the two rules cannot be applied to one string.
+- **Composed text is not capped at all.** The reader built it by clicking, with the size visible in
+  the popup, so the plugin reports the cost above 20k characters instead of deciding for them. The
+  Host is told which kind it is (`contextIsCustom`), because the two rules cannot be applied to one
+  string.
 
 **A round exists only once it completed.** Nothing is written while an answer
 streams: the first completed round creates the annotation and its round in one

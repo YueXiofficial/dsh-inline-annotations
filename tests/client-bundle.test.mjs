@@ -847,22 +847,30 @@ test('the context can be dropped entirely, and that sends none', async () => {
   assert.equal(asked.payload.context, null, 'no material at all')
 })
 
-test('pasted material is sent as custom, at the size the reader chose', async () => {
-  // Pasted text is the reader's own document. It is deliberately not clipped by `contextChars`,
-  // and the flag is what tells the Host to leave it alone.
+test('custom context is composed from the page, labelled, and sent without a cap', async () => {
+  // The onion replaces copy-paste: the anchor's block is fixed as 此段, and the reader chooses how
+  // much of the surrounding page to include. The labels travel inside the material because the
+  // model has to know which part the question is about — a widened context without them is a wall
+  // of text where "这段说的她是谁" has no referent.
   const { client, props, store } = await engine({ annotations: [storedAnnotation({ rounds: [] })] })
   props.onOpenAnnotation('a1', SEGMENT)
   const key = store.get().windows[0].key
-  const pasted = '文档内容'.repeat(2000)
 
-  props.onContextText(key, pasted)
-  assert.equal(store.get().windows[0].contextKind, 'custom', 'typing is what makes it custom')
-  props.onInput(key, '总结这份材料')
+  props.onSetContextKind(key, 'custom')
+  const custom = store.get().windows[0]
+  assert.equal(custom.contextKind, 'custom')
+  assert.equal(custom.upCount, 0)
+  assert.equal(custom.downCount, 0)
+  assert.match(custom.context, /——此段（读者正在读的）——/, 'the fixed region is labelled')
+  assert.match(custom.context, /这个方案里，示例锚点依赖/, 'and carries the anchor paragraph')
+
+  // No DOM in this harness, so the onion has no neighbours to peel — but composed material is
+  // still marked custom, because that flag is what stops the Host clipping it.
+  props.onInput(key, '说说这段')
   await props.onSend(key)
-
   const asked = client.requests.find((request) => request.method === 'ask')
-  assert.equal(asked.payload.context, pasted, 'nothing was trimmed on the way out')
-  assert.equal(asked.payload.contextIsCustom, true, 'and the Host is told not to trim it')
+  assert.equal(asked.payload.contextIsCustom, true, 'composed material is not clipped')
+  assert.match(asked.payload.context, /——此段（读者正在读的）——/)
 })
 
 test('after the first round the context row reports what was used instead of offering a choice', async () => {
